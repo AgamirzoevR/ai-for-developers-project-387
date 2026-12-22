@@ -1,0 +1,66 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": [
+      "warn",
+      { "allowConstantExport": true, "allowExportNames": ["buttonVariants"] }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["frontend/src/**/*.{ts,tsx}", "frontend/test/**/*.{ts,tsx}"],
+      "excludeFiles": ["frontend/src/api/generated/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "globals": [
+              {
+                "name": "fetch",
+                "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated; ручной fetch запрещён."
+              },
+              {
+                "name": "XMLHttpRequest",
+                "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated; ручной XMLHttpRequest запрещён."
+              },
+              {
+                "name": "WebSocket",
+                "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated; ручной WebSocket запрещён."
+              },
+              {
+                "name": "EventSource",
+                "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated; ручной EventSource запрещён."
+              }
+            ],
+            "checkGlobalObject": true
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "sendBeacon",
+            "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated; ручной sendBeacon запрещён."
+          }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "axios", "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated." },
+              { "name": "ky", "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated." },
+              { "name": "got", "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated." },
+              { "name": "node-fetch", "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated." },
+              { "name": "undici", "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated." },
+              { "name": "http", "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated." },
+              { "name": "https", "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated." },
+              { "name": "node:http", "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated." },
+              { "name": "node:https", "message": "Фронтенд обращается к API только через сгенерированный SDK из frontend/src/api/generated." }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

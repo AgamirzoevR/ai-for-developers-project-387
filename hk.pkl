@@ -1,0 +1,7 @@
+amends "hk:/Config.pkl"
+
+steps {
+  ["check"] {
+    check = "mise run check"
+  }
+}

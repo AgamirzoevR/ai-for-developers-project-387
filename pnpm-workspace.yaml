@@ -1,0 +1,6 @@
+packages:
+  - backend
+  - contract
+  - frontend
+allowBuilds:
+  esbuild: true

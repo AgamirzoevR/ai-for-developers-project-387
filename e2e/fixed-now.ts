@@ -1,0 +1,1 @@
+export const FIXED_NOW_ISO = '2026-12-21T05:00:00Z'

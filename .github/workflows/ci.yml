@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: mise run install
+      - name: Install Playwright Chromium
+        run: mise exec -- pnpm exec playwright install --with-deps chromium
+      - name: Check generated contract artifacts are up to date
+        run: |
+          mise run generate
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - run: mise run check
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Docker image
+        run: docker build -t cal-com:ci .
+      - name: Smoke test container with PORT
+        run: |
+          docker run --detach --name cal-com-ci -e PORT=8080 -p 8080:8080 cal-com:ci
+          trap 'docker logs cal-com-ci || true; docker rm -f cal-com-ci || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8080/health
+          curl --fail --silent http://127.0.0.1:8080/book | grep -q 'id="root"'
+          curl --fail --silent http://127.0.0.1:8080/book/consultation-60 | grep -q 'id="root"'
+          curl --fail --silent http://127.0.0.1:8080/owner | grep -q 'id="root"'
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/api/unknown)" = 404

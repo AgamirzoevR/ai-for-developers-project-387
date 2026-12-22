@@ -1,0 +1,338 @@
+openapi: 3.0.0
+info:
+  title: Запись на звонок
+  version: 0.0.0
+tags: []
+paths:
+  /api/meeting-types:
+    get:
+      operationId: listMeetingTypes
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MeetingType'
+    post:
+      operationId: createMeetingType
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingType'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMeetingTypeRequest'
+  /api/meeting-types/{id}:
+    get:
+      operationId: getMeetingType
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingType'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/meeting-types/{id}/slots:
+    get:
+      operationId: getMeetingTypeSlots
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotsResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/reservations:
+    get:
+      operationId: listReservations
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Reservation'
+    post:
+      operationId: createReservation
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+components:
+  schemas:
+    BookingWindow:
+      type: object
+      required:
+        - startDate
+        - endDate
+      properties:
+        startDate:
+          type: string
+        endDate:
+          type: string
+    CreateMeetingTypeRequest:
+      type: object
+      required:
+        - id
+        - title
+        - durationMinutes
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        durationMinutes:
+          type: integer
+          format: int32
+    CreateReservationRequest:
+      type: object
+      required:
+        - meetingTypeId
+        - start
+        - guest
+      properties:
+        meetingTypeId:
+          type: string
+        start:
+          type: string
+        guest:
+          $ref: '#/components/schemas/GuestDetailsInput'
+    DaySlots:
+      type: object
+      required:
+        - date
+        - slots
+      properties:
+        date:
+          type: string
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+    GuestDetails:
+      type: object
+      required:
+        - name
+        - email
+        - comment
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        comment:
+          type: string
+    GuestDetailsInput:
+      type: object
+      required:
+        - name
+        - email
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        comment:
+          type: string
+    MeetingType:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - durationMinutes
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        durationMinutes:
+          type: integer
+          format: int32
+    MeetingTypeSummary:
+      type: object
+      required:
+        - id
+        - title
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+    Reservation:
+      type: object
+      required:
+        - id
+        - meetingType
+        - start
+        - end
+        - guest
+      properties:
+        id:
+          type: string
+        meetingType:
+          $ref: '#/components/schemas/MeetingTypeSummary'
+        start:
+          type: string
+        end:
+          type: string
+        guest:
+          $ref: '#/components/schemas/GuestDetails'
+    Slot:
+      type: object
+      required:
+        - start
+        - end
+      properties:
+        start:
+          type: string
+        end:
+          type: string
+    SlotsResponse:
+      type: object
+      required:
+        - timeZone
+        - workingHours
+        - bookingWindow
+        - days
+      properties:
+        timeZone:
+          type: string
+        workingHours:
+          $ref: '#/components/schemas/WorkingHours'
+        bookingWindow:
+          $ref: '#/components/schemas/BookingWindow'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DaySlots'
+      description: |-
+        Параметры бронирования: часовой пояс Europe/Moscow (UTC+3),
+        рабочие часы Пн–Пт 09:00–18:00, окно записи — 14 календарных дней
+        начиная с сегодняшнего дня по часовому поясу владельца.
+        Слот и шаг стартов равны длительности выбранного типа встречи.
+    WorkingHours:
+      type: object
+      required:
+        - weekdays
+        - startTime
+        - endTime
+      properties:
+        weekdays:
+          type: array
+          items:
+            type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+servers:
+  - url: http://127.0.0.1:3100
+    description: Local development
+    variables: {}

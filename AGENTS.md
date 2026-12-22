@@ -30,6 +30,7 @@ Git-хуки: `mise exec -- hk install --mise` устанавливает pre-co
 - Линтер: `oxlint` (корневой `.oxlintrc.json`); проверка типов: `tsc --noEmit`.
 - Backend слушает `HOST`/`PORT` из `[env]` в `mise.toml` (`127.0.0.1:3100`), frontend — `127.0.0.1:5173`.
 - CI: `.github/workflows/ci.yml` на каждый push/PR: один job `check` на `ubuntu-latest` устанавливает зависимости и Chromium с системными зависимостями, проверяет воспроизводимость генерации контракта и вызывает `mise run check`.
+- GitHub-агент: `.github/workflows/opencode.yml` запускает OpenCode CLI на Node 24 с моделью `opencode/deepseek-v4.1-flash` по команде `/oc` или `/opencode` в комментарии issue/PR; вызывать может только `AgamirzoevR`. Секреты `OPENCODE_API_KEY` и `AGENT_GITHUB_TOKEN` хранятся только в GitHub Secrets.
 
 ## Правила
 
@@ -41,7 +42,7 @@ Git-хуки: `mise exec -- hk install --mise` устанавливает pre-co
 
 ## Agent skills
 
-Скиллы — набор `mattpocock/skills`, установленный глобально (`npx skills@latest add mattpocock/skills`). Скиллы с `disable-model-invocation` (`setup-matt-pocock-skills`, `grill-with-docs`, `wayfinder`, `to-spec`, `to-tickets`, `implement`, `implement-spec`, `triage` и др.) не показываются в списке доступных скиллов: их вызывают просьбой по имени («Запусти скилл `wayfinder`»).
+Скиллы — набор `mattpocock/skills`, установленный глобально: `npx --yes skills@latest add mattpocock/skills --skill '*' --agent opencode --global --yes` (эта же команда выполняется на раннере в `.github/workflows/opencode.yml`). Скиллы с `disable-model-invocation` (`setup-matt-pocock-skills`, `grill-with-docs`, `wayfinder`, `to-spec`, `to-tickets`, `implement`, `implement-spec`, `triage` и др.) не показываются в списке доступных скиллов: их вызывают просьбой по имени («Запусти скилл `wayfinder`»).
 
 ### Issue tracker
 

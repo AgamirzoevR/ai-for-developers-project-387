@@ -136,6 +136,28 @@ docker run --rm -p 8080:8080 -e PORT=8080 calendar-slot-code:local
 
 Вариант с API-ключом: создайте ключ в Render Dashboard (Account Settings → API Keys), храните его только в переменной окружения `RENDER_API_KEY` и используйте локальную конфигурацию OpenCode (не коммитить) с `"oauth": false` и заголовком `"Authorization": "Bearer {env:RENDER_API_KEY}"`. Файлы `.env*`, `opencode.local.json` и `opencode.local.jsonc` исключены из Git; реальные ключи и токены в репозиторий не добавляются.
 
+## Агент OpenCode в GitHub Actions
+
+Интерактивный воркфлоу `.github/workflows/opencode.yml` запускает OpenCode CLI по команде в комментарии issue или pull request. Воркфлоу должен находиться в основной ветке (`main`), чтобы реагировать на комментарии.
+
+- **События:** `issue_comment` (обсуждение issue или pull request) и `pull_request_review_comment` (комментарий к строке diff), только `types: [created]` — редактирование комментария не запускает агента повторно.
+- **Команды вызова:** `/oc` и `/opencode` в тексте комментария. Запуск разрешён только автору `AgamirzoevR`; комментарии ботов и остальных пользователей игнорируются.
+- **Модель и инструменты:** `opencode/deepseek-v4.1-flash`, CLI `@opencode/cli@2.5.1` на Node 24; на раннере глобально устанавливаются скиллы `mattpocock/skills` (в `~/.agents/skills`), доступны `AGENTS.md` и настройки трекера из `docs/agents/`.
+- **Назначение:** агент читает задачу из комментария, `AGENTS.md`, `docs/agents/` и обсуждение issue/PR, отвечает комментарием и при необходимости готовит ветку, коммиты и pull request; в pull request вносит правки в его ветку. Коммиты подписываются `opencode-agent`, сообщения — по Conventional Commits.
+- **Результаты:** ответ агента появляется комментарием в issue или pull request, а ход выполнения и логи видны в Actions на воркфлоу `OpenCode Agent`. Созданный агентом PR запускает обычные CI-проверки.
+- **Секреты и токены:** ключ модели `OPENCODE_API_KEY` и fine-grained PAT `AGENT_GITHUB_TOKEN` (права только Contents и Pull requests) хранятся в Settings → Secrets and variables → Actions. Комментарии и issue агент публикует через `GITHUB_TOKEN`, а ветку, `git push` и `gh pr create` выполняет через `AGENT_GITHUB_TOKEN`.
+- **Ограничения:** у задания заданы `timeout-minutes` и `concurrency` по номеру issue/PR; вопросы на раннере запрещены правилом `question: deny`; `opencode.json` запрещает файловым инструментам выходить за пределы репозитория, кроме `~/.agents/skills/*` (оболочку агента это правило не ограничивает). Воркфлоу не использует `pull_request_target`, секреты не выдаются недоверенным fork.
+
+Примеры команд в issue или pull request:
+
+```text
+/oc explain this issue
+```
+
+```text
+/oc прочитай docs/agents/ и AGENTS.md, назови новый трекер, доступные скиллы и команду проверок
+```
+
 ## Ссылки
 
 - Репозиторий: <https://github.com/AgamirzoevR/ai-for-developers-project-387>

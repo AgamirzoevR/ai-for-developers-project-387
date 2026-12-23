@@ -27,7 +27,7 @@ jobs:
        contains(github.event.comment.body, ' /opencode') ||
        startsWith(github.event.comment.body, '/opencode'))
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions:
       contents: read
       issues: write
@@ -36,8 +36,9 @@ jobs:
     steps:
       # Лимит попыток на PR проверяется до подготовки инструментов и вызова модели.
       # Счётчик — история запусков этого воркфлоу: каждый run_attempt считается
-      # попыткой, включая отмену, таймаут и Re-run. AGENT_GITHUB_TOKEN не имеет
-      # права Actions и не может переписать эту историю.
+      # попыткой, включая отмену, таймаут и Re-run. Пропущенные запуски и ещё
+      # ожидающие в очереди не считаются. AGENT_GITHUB_TOKEN не имеет права
+      # Actions и не может переписать эту историю.
       - name: Check PR attempt budget
         id: budget
         timeout-minutes: 2
@@ -70,7 +71,7 @@ jobs:
           used=0
           if [ "$is_pr" = "true" ]; then
             others=$(gh api --paginate "repos/$REPO/actions/workflows/opencode.yml/runs?per_page=100" \
-              --jq ".workflow_runs[] | select(.id != $RUN_ID) | select(.conclusion != \"skipped\") | select(.display_title == \"OpenCode Agent #$NUMBER\" or any(.pull_requests[]?; .number == $NUMBER)) | .run_attempt" \
+              --jq ".workflow_runs[] | select(.id != $RUN_ID) | select(.status == \"completed\" or .status == \"in_progress\") | select(.conclusion != \"skipped\") | select(.display_title == \"OpenCode Agent #$NUMBER\" or any(.pull_requests[]?; .number == $NUMBER)) | .run_attempt" \
               | awk '{sum += $1} END {print sum + 0}')
             used=$((others + RUN_ATTEMPT))
             if [ "$used" -gt "$LIMIT" ]; then
@@ -113,6 +114,23 @@ jobs:
         timeout-minutes: 5
         run: npx --yes skills@latest add mattpocock/skills --skill '*' --agent opencode --global --yes
 
+      - name: Install project tools
+        id: mise
+        if: success() && steps.budget.outputs.allowed == 'true'
+        uses: jdx/mise-action@v5
+
+      - name: Install project dependencies
+        id: deps
+        if: success() && steps.budget.outputs.allowed == 'true'
+        timeout-minutes: 5
+        run: mise run install
+
+      - name: Install Playwright Chromium
+        id: playwright
+        if: success() && steps.budget.outputs.allowed == 'true'
+        timeout-minutes: 5
+        run: mise exec -- pnpm exec playwright install --with-deps chromium
+
       - name: Check model key
         id: key
         if: success() && steps.budget.outputs.allowed == 'true'
@@ -134,7 +152,7 @@ jobs:
       - name: Run OpenCode
         id: agent
         if: success() && steps.budget.outputs.allowed == 'true'
-        timeout-minutes: 12
+        timeout-minutes: 25
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           # Комментарии и issue идут через GITHUB_TOKEN: события от него не
@@ -149,7 +167,7 @@ jobs:
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
         run: |
           set +e
-          timeout -k 10s 600s opencode run --standalone --auto --archived --model opencode/deepseek-v4.1-flash "
+          timeout -k 10s 1200s opencode run --standalone --auto --archived --model opencode/deepseek-v4.1-flash "
             You are the coding agent of the repository $GITHUB_REPOSITORY, started by GitHub Actions.
             A trusted human commented on issue or pull request #$NUMBER. The comment is your task.
             Read AGENTS.md first, then docs/agents/ and the discussion with gh issue view $NUMBER --comments.
@@ -193,6 +211,9 @@ jobs:
           NODE_OUTCOME: ${{ steps.node.outcome }}
           CLI_OUTCOME: ${{ steps.cli.outcome }}
           SKILLS_OUTCOME: ${{ steps.skills.outcome }}
+          MISE_OUTCOME: ${{ steps.mise.outcome }}
+          DEPS_OUTCOME: ${{ steps.deps.outcome }}
+          PLAYWRIGHT_OUTCOME: ${{ steps.playwright.outcome }}
           KEY_OUTCOME: ${{ steps.key.outcome }}
           GIT_OUTCOME: ${{ steps.git.outcome }}
           AGENT_OUTCOME: ${{ steps.agent.outcome }}
@@ -200,18 +221,21 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          if [ "$BUDGET_OUTCOME" = "cancelled" ] || [ "$CHECKOUT_OUTCOME" = "cancelled" ] || [ "$NODE_OUTCOME" = "cancelled" ] || [ "$CLI_OUTCOME" = "cancelled" ] || [ "$SKILLS_OUTCOME" = "cancelled" ] || [ "$MISE_OUTCOME" = "cancelled" ] || [ "$DEPS_OUTCOME" = "cancelled" ] || [ "$PLAYWRIGHT_OUTCOME" = "cancelled" ] || [ "$KEY_OUTCOME" = "cancelled" ] || [ "$GIT_OUTCOME" = "cancelled" ] || [ "$AGENT_OUTCOME" = "cancelled" ]; then
+            # Отменённый запуск не публикует диагностику; попытка уже учтена.
+            exit 0
+          fi
           reason=success
           if [ "$BUDGET_OUTCOME" != "success" ]; then
             reason=infra
           elif [ "$BUDGET_ALLOWED" != "true" ]; then
             reason=limit_exhausted
-          elif [ "$CHECKOUT_OUTCOME" != "success" ] || [ "$NODE_OUTCOME" != "success" ] || [ "$CLI_OUTCOME" != "success" ] || [ "$SKILLS_OUTCOME" != "success" ] || [ "$KEY_OUTCOME" != "success" ] || [ "$GIT_OUTCOME" != "success" ]; then
+          elif [ "$CHECKOUT_OUTCOME" != "success" ] || [ "$NODE_OUTCOME" != "success" ] || [ "$CLI_OUTCOME" != "success" ] || [ "$SKILLS_OUTCOME" != "success" ] || [ "$MISE_OUTCOME" != "success" ] || [ "$DEPS_OUTCOME" != "success" ] || [ "$PLAYWRIGHT_OUTCOME" != "success" ] || [ "$KEY_OUTCOME" != "success" ] || [ "$GIT_OUTCOME" != "success" ]; then
             reason=infra
           elif [ "$AGENT_OUTCOME" != "success" ]; then
             case "$AGENT_RESULT" in
               timeout) reason=timeout ;;
-              agent_failed) reason=agent_failed ;;
-              *) reason=timeout ;;
+              *) reason=agent_failed ;;
             esac
           fi
           if [ "$reason" = "success" ]; then

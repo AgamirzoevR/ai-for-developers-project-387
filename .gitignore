@@ -4,6 +4,7 @@ coverage/
 .vite/
 .vitest/
 test-results/
+audit-reports/
 playwright-report/
 blob-report/
 *.tsbuildinfo

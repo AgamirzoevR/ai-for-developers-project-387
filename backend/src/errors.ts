@@ -52,3 +52,17 @@ export function reservationConflictError(): ErrorResponse {
     message: 'Это время уже занято. Выберите другое время.',
   }
 }
+
+export function reservationNotFoundError(): ErrorResponse {
+  return {
+    code: 'RESERVATION_NOT_FOUND',
+    message: 'Запись не найдена',
+  }
+}
+
+export function reservationNotUpcomingError(): ErrorResponse {
+  return {
+    code: 'RESERVATION_NOT_UPCOMING',
+    message: 'Отменить можно только предстоящую встречу',
+  }
+}

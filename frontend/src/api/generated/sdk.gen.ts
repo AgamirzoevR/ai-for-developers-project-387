@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateMeetingTypeData, CreateMeetingTypeErrors, CreateMeetingTypeResponses, CreateReservationData, CreateReservationErrors, CreateReservationResponses, GetMeetingTypeData, GetMeetingTypeErrors, GetMeetingTypeResponses, GetMeetingTypeSlotsData, GetMeetingTypeSlotsErrors, GetMeetingTypeSlotsResponses, ListMeetingTypesData, ListMeetingTypesResponses, ListReservationsData, ListReservationsResponses } from './types.gen';
+import type { CreateMeetingTypeData, CreateMeetingTypeErrors, CreateMeetingTypeResponses, CreateReservationData, CreateReservationErrors, CreateReservationResponses, DeleteReservationData, DeleteReservationErrors, DeleteReservationResponses, GetMeetingTypeData, GetMeetingTypeErrors, GetMeetingTypeResponses, GetMeetingTypeSlotsData, GetMeetingTypeSlotsErrors, GetMeetingTypeSlotsResponses, ListMeetingTypesData, ListMeetingTypesResponses, ListReservationsData, ListReservationsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -43,3 +43,5 @@ export const createReservation = <ThrowOnError extends boolean = false>(options:
         ...options.headers
     }
 });
+
+export const deleteReservation = <ThrowOnError extends boolean = false>(options: Options<DeleteReservationData, ThrowOnError>): RequestResult<DeleteReservationResponses, DeleteReservationErrors, ThrowOnError> => (options.client ?? client).delete<DeleteReservationResponses, DeleteReservationErrors, ThrowOnError>({ url: '/api/reservations/{id}', ...options });

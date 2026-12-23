@@ -1,7 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { client } from '@/api/client'
-import { createMeetingType, listReservations, type Reservation } from '@/api/generated'
+import {
+  createMeetingType,
+  deleteReservation,
+  listReservations,
+  type Reservation,
+} from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { OWNER_TIME_ZONE, formatReservationInterval } from '@/lib/datetime'
@@ -32,10 +37,32 @@ const fieldNameMap = new Map<string, FieldName>([
 ])
 const createErrorMessage = 'Не удалось создать тип встречи. Попробуйте ещё раз позже.'
 const loadReservationsErrorMessage = 'Не удалось загрузить данные. Попробуйте ещё раз.'
+const cancelReservationErrorMessage =
+  'Не удалось отменить встречу. Проверьте соединение и попробуйте ещё раз.'
+
+function readCancelReservationErrorMessage(
+  status: number | undefined,
+  error: unknown,
+): string {
+  if (status === 404) {
+    return 'Не удалось отменить встречу: запись не найдена. Возможно, её уже отменили.'
+  }
+  if (status === 409) {
+    return 'Не удалось отменить встречу: встреча уже началась или прошла.'
+  }
+  if (status === undefined) {
+    return cancelReservationErrorMessage
+  }
+  return readErrorMessage(error) ?? cancelReservationErrorMessage
+}
 
 function ReservationsListBlock() {
   const [state, setState] = useState<ReservationsState>({ status: 'loading' })
   const [requestId, setRequestId] = useState(0)
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const [isCancelling, setIsCancelling] = useState(false)
+  const [cancelError, setCancelError] = useState<string | null>(null)
+  const isCancellingRef = useRef(false)
 
   useEffect(() => {
     let cancelled = false
@@ -67,7 +94,45 @@ function ReservationsListBlock() {
 
   function handleReload() {
     setState({ status: 'loading' })
+    setConfirmingId(null)
+    setCancelError(null)
     setRequestId((value) => value + 1)
+  }
+
+  async function handleConfirmCancel(id: string) {
+    if (isCancellingRef.current) {
+      return
+    }
+    isCancellingRef.current = true
+    setIsCancelling(true)
+    setCancelError(null)
+
+    try {
+      const result = await deleteReservation({ client, path: { id } })
+      if (result.error === undefined) {
+        setState((current) =>
+          current.status === 'loaded'
+            ? {
+                status: 'loaded',
+                reservations: current.reservations.filter(
+                  (reservation) => reservation.id !== id,
+                ),
+              }
+            : current,
+        )
+        setConfirmingId(null)
+        setCancelError(null)
+      } else {
+        setCancelError(
+          readCancelReservationErrorMessage(result.response?.status, result.error),
+        )
+      }
+    } catch (error) {
+      setCancelError(readCancelReservationErrorMessage(undefined, error))
+    } finally {
+      isCancellingRef.current = false
+      setIsCancelling(false)
+    }
   }
 
   return (
@@ -98,49 +163,91 @@ function ReservationsListBlock() {
           </div>
         )}
 
-        {state.status === 'loaded' &&
-          (state.reservations.length === 0 ? (
-            <div className="flex flex-col gap-1.5">
-              <h3 className="font-heading text-base leading-snug font-medium">
-                Пока нет предстоящих встреч
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Когда гость запишется на звонок, встреча появится здесь.
+        {state.status === 'loaded' && (
+          <div className="flex flex-col gap-4">
+            {cancelError && (
+              <p role="alert" className="text-sm text-destructive">
+                {cancelError}
               </p>
-            </div>
-          ) : (
-            <ul className="flex flex-col gap-4">
-              {state.reservations.map((reservation) => (
-                <li
-                  key={reservation.id}
-                  className="flex flex-col gap-3 border-b pb-4 last:border-b-0 last:pb-0"
-                >
-                  <div className="flex flex-col gap-1">
-                    <p className="text-sm font-medium">
-                      {reservation.meetingType.title} ({reservation.meetingType.id})
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {formatReservationInterval(
-                        reservation.start,
-                        reservation.end,
-                        OWNER_TIME_ZONE,
+            )}
+            {state.reservations.length === 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <h3 className="font-heading text-base leading-snug font-medium">
+                  Пока нет предстоящих встреч
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Когда гость запишется на звонок, встреча появится здесь.
+                </p>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-4">
+                {state.reservations.map((reservation) => (
+                  <li
+                    key={reservation.id}
+                    className="flex flex-col gap-3 border-b pb-4 last:border-b-0 last:pb-0"
+                  >
+                    <div className="flex flex-col gap-1">
+                      <p className="text-sm font-medium">
+                        {reservation.meetingType.title} ({reservation.meetingType.id})
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {formatReservationInterval(
+                          reservation.start,
+                          reservation.end,
+                          OWNER_TIME_ZONE,
+                        )}
+                      </p>
+                    </div>
+                    <section className="flex flex-col gap-1">
+                      <h3 className="font-heading text-sm leading-snug font-medium">
+                        Данные Гостя
+                      </h3>
+                      <p>{reservation.guest.name}</p>
+                      <p>{reservation.guest.email}</p>
+                      {reservation.guest.comment !== '' && (
+                        <p className="whitespace-pre-line">{reservation.guest.comment}</p>
                       )}
-                    </p>
-                  </div>
-                  <section className="flex flex-col gap-1">
-                    <h3 className="font-heading text-sm leading-snug font-medium">
-                      Данные Гостя
-                    </h3>
-                    <p>{reservation.guest.name}</p>
-                    <p>{reservation.guest.email}</p>
-                    {reservation.guest.comment !== '' && (
-                      <p className="whitespace-pre-line">{reservation.guest.comment}</p>
-                    )}
-                  </section>
-                </li>
-              ))}
-            </ul>
-          ))}
+                    </section>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {confirmingId === reservation.id ? (
+                        <>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            disabled={isCancelling}
+                            onClick={() => void handleConfirmCancel(reservation.id)}
+                          >
+                            Да, отменить
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isCancelling}
+                            onClick={() => setConfirmingId(null)}
+                          >
+                            Нет
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isCancelling}
+                          onClick={() => setConfirmingId(reservation.id)}
+                        >
+                          Отменить встречу
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   )

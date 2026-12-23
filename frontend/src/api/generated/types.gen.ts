@@ -241,3 +241,34 @@ export type CreateReservationResponses = {
 };
 
 export type CreateReservationResponse = CreateReservationResponses[keyof CreateReservationResponses];
+
+export type DeleteReservationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/reservations/{id}';
+};
+
+export type DeleteReservationErrors = {
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: ErrorResponse;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteReservationError = DeleteReservationErrors[keyof DeleteReservationErrors];
+
+export type DeleteReservationResponses = {
+    /**
+     * There is no content to send for this request, but the headers may be useful.
+     */
+    204: void;
+};
+
+export type DeleteReservationResponse = DeleteReservationResponses[keyof DeleteReservationResponses];

@@ -20,6 +20,16 @@ const conflictBody = {
   message: 'Это время уже занято. Выберите другое время.',
 }
 
+const reservationNotFoundBody = {
+  code: 'RESERVATION_NOT_FOUND',
+  message: 'Запись не найдена',
+}
+
+const reservationNotUpcomingBody = {
+  code: 'RESERVATION_NOT_UPCOMING',
+  message: 'Отменить можно только предстоящую встречу',
+}
+
 function deleteReservationOperation(id: string) {
   return { method: 'DELETE', path: `/api/reservations/${id}` } as const
 }
@@ -152,10 +162,7 @@ describe('DELETE /api/reservations/{id}', () => {
 
     expect(response.status).toBe(404)
     expect(response.headers.get('content-type')).toContain('application/json')
-    expect(response.body).toEqual({
-      code: 'RESERVATION_NOT_FOUND',
-      message: 'Запись не найдена',
-    })
+    expect(response.body).toEqual(reservationNotFoundBody)
     expect(response.body).not.toHaveProperty('fieldErrors')
     expectOpenApiResponse(response, deleteReservationOperation('missing-reservation'))
   })
@@ -177,10 +184,7 @@ describe('DELETE /api/reservations/{id}', () => {
     })
     expect(second.status).toBe(404)
     expect(second.headers.get('content-type')).toContain('application/json')
-    expect(second.body).toEqual({
-      code: 'RESERVATION_NOT_FOUND',
-      message: 'Запись не найдена',
-    })
+    expect(second.body).toEqual(reservationNotFoundBody)
     expect(second.body).not.toHaveProperty('fieldErrors')
     expectOpenApiResponse(second, deleteReservationOperation(reservation.id))
 
@@ -220,10 +224,7 @@ describe('DELETE /api/reservations/{id}', () => {
 
       expect(response.status).toBe(409)
       expect(response.headers.get('content-type')).toContain('application/json')
-      expect(response.body).toEqual({
-        code: 'RESERVATION_NOT_UPCOMING',
-        message: 'Отменить можно только предстоящую встречу',
-      })
+      expect(response.body).toEqual(reservationNotUpcomingBody)
       expect(response.body).not.toHaveProperty('fieldErrors')
       expectOpenApiResponse(response, deleteReservationOperation(reservation.id))
 
@@ -235,10 +236,7 @@ describe('DELETE /api/reservations/{id}', () => {
         { method: 'DELETE' },
       )
       expect(repeated.status).toBe(409)
-      expect(repeated.body).toEqual({
-        code: 'RESERVATION_NOT_UPCOMING',
-        message: 'Отменить можно только предстоящую встречу',
-      })
+      expect(repeated.body).toEqual(reservationNotUpcomingBody)
       expectOpenApiResponse(repeated, deleteReservationOperation(reservation.id))
 
       currentNow = new Date('2026-12-21T05:00:00Z')
@@ -347,10 +345,7 @@ describe('DELETE /api/reservations/{id}', () => {
     const notFound = responses.filter((response) => response.status === 404)
     expect(notFound).toHaveLength(4)
     for (const response of notFound) {
-      expect(response.body).toEqual({
-        code: 'RESERVATION_NOT_FOUND',
-        message: 'Запись не найдена',
-      })
+      expect(response.body).toEqual(reservationNotFoundBody)
     }
 
     const list = await api.request<Array<{ id: string }>>('/api/reservations')

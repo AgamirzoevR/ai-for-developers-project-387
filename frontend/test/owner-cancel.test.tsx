@@ -39,6 +39,23 @@ async function findCard(guestName: string): Promise<HTMLElement> {
   return card
 }
 
+type User = ReturnType<typeof userEvent.setup>
+
+async function openCancelConfirmation(user: User, card: HTMLElement) {
+  await user.click(within(card).getByRole('button', { name: 'Отменить встречу' }))
+}
+
+async function confirmCancel(user: User, card: HTMLElement) {
+  await user.click(within(card).getByRole('button', { name: 'Да, отменить' }))
+}
+
+async function cancelReservation(user: User, guestName: string): Promise<HTMLElement> {
+  const card = await findCard(guestName)
+  await openCancelConfirmation(user, card)
+  await confirmCancel(user, card)
+  return card
+}
+
 describe('отмена предстоящей встречи на Странице владельца', () => {
   it('показывает кнопку отмены в каждой карточке и закрывает подтверждение по «Нет» без запроса', async () => {
     const user = userEvent.setup()
@@ -59,7 +76,7 @@ describe('отмена предстоящей встречи на Страниц
       within(secondCard).getByRole('button', { name: 'Отменить встречу' }),
     ).toBeInTheDocument()
 
-    await user.click(within(firstCard).getByRole('button', { name: 'Отменить встречу' }))
+    await openCancelConfirmation(user, firstCard)
 
     expect(within(firstCard).getByRole('button', { name: 'Да, отменить' })).toBeInTheDocument()
     expect(within(firstCard).getByRole('button', { name: 'Нет' })).toBeInTheDocument()
@@ -88,10 +105,10 @@ describe('отмена предстоящей встречи на Страниц
     const firstCard = await findCard('Анна')
     const secondCard = await findCard('Борис')
 
-    await user.click(within(firstCard).getByRole('button', { name: 'Отменить встречу' }))
+    await openCancelConfirmation(user, firstCard)
     expect(within(firstCard).getByRole('button', { name: 'Да, отменить' })).toBeInTheDocument()
 
-    await user.click(within(secondCard).getByRole('button', { name: 'Отменить встречу' }))
+    await openCancelConfirmation(user, secondCard)
 
     expect(
       within(firstCard).queryByRole('button', { name: 'Да, отменить' }),
@@ -114,9 +131,7 @@ describe('отмена предстоящей встречи на Страниц
 
     renderAt('/owner')
 
-    const firstCard = await findCard('Анна')
-    await user.click(within(firstCard).getByRole('button', { name: 'Отменить встречу' }))
-    await user.click(within(firstCard).getByRole('button', { name: 'Да, отменить' }))
+    await cancelReservation(user, 'Анна')
 
     expect(deleteSpy).toHaveBeenCalledTimes(1)
     expect(deleteSpy).toHaveBeenCalledWith(
@@ -136,9 +151,7 @@ describe('отмена предстоящей встречи на Страниц
 
     renderAt('/owner')
 
-    const card = await findCard('Анна')
-    await user.click(within(card).getByRole('button', { name: 'Отменить встречу' }))
-    await user.click(within(card).getByRole('button', { name: 'Да, отменить' }))
+    await cancelReservation(user, 'Анна')
 
     expect(
       screen.getByRole('heading', { name: 'Пока нет предстоящих встреч' }),
@@ -165,7 +178,7 @@ describe('отмена предстоящей встречи на Страниц
 
     const firstCard = await findCard('Анна')
     const secondCard = await findCard('Борис')
-    await user.click(within(firstCard).getByRole('button', { name: 'Отменить встречу' }))
+    await openCancelConfirmation(user, firstCard)
 
     const confirmButton = within(firstCard).getByRole('button', { name: 'Да, отменить' })
     const cancelButton = within(firstCard).getByRole('button', { name: 'Нет' })
@@ -202,9 +215,7 @@ describe('отмена предстоящей встречи на Страниц
 
     renderAt('/owner')
 
-    const card = await findCard('Анна')
-    await user.click(within(card).getByRole('button', { name: 'Отменить встречу' }))
-    await user.click(within(card).getByRole('button', { name: 'Да, отменить' }))
+    const card = await cancelReservation(user, 'Анна')
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Не удалось отменить встречу: запись не найдена.')
@@ -229,9 +240,7 @@ describe('отмена предстоящей встречи на Страниц
 
     renderAt('/owner')
 
-    const card = await findCard('Анна')
-    await user.click(within(card).getByRole('button', { name: 'Отменить встречу' }))
-    await user.click(within(card).getByRole('button', { name: 'Да, отменить' }))
+    const card = await cancelReservation(user, 'Анна')
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(
@@ -253,9 +262,7 @@ describe('отмена предстоящей встречи на Страниц
 
     renderAt('/owner')
 
-    const card = await findCard('Анна')
-    await user.click(within(card).getByRole('button', { name: 'Отменить встречу' }))
-    await user.click(within(card).getByRole('button', { name: 'Да, отменить' }))
+    const card = await cancelReservation(user, 'Анна')
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(
@@ -275,9 +282,7 @@ describe('отмена предстоящей встречи на Страниц
 
     renderAt('/owner')
 
-    const card = await findCard('Анна')
-    await user.click(within(card).getByRole('button', { name: 'Отменить встречу' }))
-    await user.click(within(card).getByRole('button', { name: 'Да, отменить' }))
+    const card = await cancelReservation(user, 'Анна')
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(
@@ -304,15 +309,13 @@ describe('отмена предстоящей встречи на Страниц
 
     renderAt('/owner')
 
-    const card = await findCard('Анна')
-    await user.click(within(card).getByRole('button', { name: 'Отменить встречу' }))
-    await user.click(within(card).getByRole('button', { name: 'Да, отменить' }))
+    const card = await cancelReservation(user, 'Анна')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Сервер временно недоступен',
     )
 
-    await user.click(within(card).getByRole('button', { name: 'Да, отменить' }))
+    await confirmCancel(user, card)
 
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(
@@ -337,14 +340,10 @@ describe('отмена предстоящей встречи на Страниц
 
     renderAt('/owner')
 
-    const firstCard = await findCard('Анна')
-    await user.click(within(firstCard).getByRole('button', { name: 'Отменить встречу' }))
-    await user.click(within(firstCard).getByRole('button', { name: 'Да, отменить' }))
+    await cancelReservation(user, 'Анна')
     expect(await screen.findByRole('alert')).toBeInTheDocument()
 
-    const secondCard = await findCard('Борис')
-    await user.click(within(secondCard).getByRole('button', { name: 'Отменить встречу' }))
-    await user.click(within(secondCard).getByRole('button', { name: 'Да, отменить' }))
+    await cancelReservation(user, 'Борис')
 
     await waitFor(() =>
       expect(screen.queryByRole('alert')).not.toBeInTheDocument(),

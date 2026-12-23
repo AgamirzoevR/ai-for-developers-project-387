@@ -155,6 +155,10 @@ export function validateCreateReservation(
   }
 }
 
+function isUpcoming(start: Date, now: Date): boolean {
+  return start.getTime() > now.getTime()
+}
+
 function toReservationResponse(reservation: Reservation) {
   return {
     id: reservation.id,
@@ -169,7 +173,7 @@ export function registerReservationRoutes(app: FastifyInstance): void {
   app.get('/api/reservations', async () => {
     const now = app.now()
     return app.store.reservations
-      .filter((reservation) => reservation.start.getTime() > now.getTime())
+      .filter((reservation) => isUpcoming(reservation.start, now))
       .sort((first, second) => first.start.getTime() - second.start.getTime())
       .map(toReservationResponse)
   })
@@ -234,7 +238,7 @@ export function registerReservationRoutes(app: FastifyInstance): void {
       return reply.code(404).send(reservationNotFoundError())
     }
 
-    if (reservation.start.getTime() <= app.now().getTime()) {
+    if (!isUpcoming(reservation.start, app.now())) {
       return reply.code(409).send(reservationNotUpcomingError())
     }
 

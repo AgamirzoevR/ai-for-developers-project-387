@@ -60,9 +60,9 @@ function ReservationsListBlock() {
   const [state, setState] = useState<ReservationsState>({ status: 'loading' })
   const [requestId, setRequestId] = useState(0)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
-  const [cancellingId, setCancellingId] = useState<string | null>(null)
+  const [isCancelling, setIsCancelling] = useState(false)
   const [cancelError, setCancelError] = useState<string | null>(null)
-  const cancellingRef = useRef<string | null>(null)
+  const isCancellingRef = useRef(false)
 
   useEffect(() => {
     let cancelled = false
@@ -100,11 +100,11 @@ function ReservationsListBlock() {
   }
 
   async function handleConfirmCancel(id: string) {
-    if (cancellingRef.current !== null) {
+    if (isCancellingRef.current) {
       return
     }
-    cancellingRef.current = id
-    setCancellingId(id)
+    isCancellingRef.current = true
+    setIsCancelling(true)
     setCancelError(null)
 
     try {
@@ -130,8 +130,8 @@ function ReservationsListBlock() {
     } catch (error) {
       setCancelError(readCancelReservationErrorMessage(undefined, error))
     } finally {
-      cancellingRef.current = null
-      setCancellingId(null)
+      isCancellingRef.current = false
+      setIsCancelling(false)
     }
   }
 
@@ -215,7 +215,7 @@ function ReservationsListBlock() {
                             type="button"
                             variant="destructive"
                             size="sm"
-                            disabled={cancellingId !== null}
+                            disabled={isCancelling}
                             onClick={() => void handleConfirmCancel(reservation.id)}
                           >
                             Да, отменить
@@ -224,7 +224,7 @@ function ReservationsListBlock() {
                             type="button"
                             variant="outline"
                             size="sm"
-                            disabled={cancellingId !== null}
+                            disabled={isCancelling}
                             onClick={() => setConfirmingId(null)}
                           >
                             Нет
@@ -235,7 +235,7 @@ function ReservationsListBlock() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          disabled={cancellingId !== null}
+                          disabled={isCancelling}
                           onClick={() => setConfirmingId(reservation.id)}
                         >
                           Отменить встречу

@@ -36,8 +36,9 @@ jobs:
     steps:
       # Лимит попыток на PR проверяется до подготовки инструментов и вызова модели.
       # Счётчик — история запусков этого воркфлоу: каждый run_attempt считается
-      # попыткой, включая отмену, таймаут и Re-run. AGENT_GITHUB_TOKEN не имеет
-      # права Actions и не может переписать эту историю.
+      # попыткой, включая отмену, таймаут и Re-run. Пропущенные запуски и ещё
+      # ожидающие в очереди не считаются. AGENT_GITHUB_TOKEN не имеет права
+      # Actions и не может переписать эту историю.
       - name: Check PR attempt budget
         id: budget
         timeout-minutes: 2
@@ -70,7 +71,7 @@ jobs:
           used=0
           if [ "$is_pr" = "true" ]; then
             others=$(gh api --paginate "repos/$REPO/actions/workflows/opencode.yml/runs?per_page=100" \
-              --jq ".workflow_runs[] | select(.id != $RUN_ID) | select(.conclusion != \"skipped\") | select(.display_title == \"OpenCode Agent #$NUMBER\" or any(.pull_requests[]?; .number == $NUMBER)) | .run_attempt" \
+              --jq ".workflow_runs[] | select(.id != $RUN_ID) | select(.status == \"completed\" or .status == \"in_progress\") | select(.conclusion != \"skipped\") | select(.display_title == \"OpenCode Agent #$NUMBER\" or any(.pull_requests[]?; .number == $NUMBER)) | .run_attempt" \
               | awk '{sum += $1} END {print sum + 0}')
             used=$((others + RUN_ATTEMPT))
             if [ "$used" -gt "$LIMIT" ]; then
@@ -207,11 +208,13 @@ jobs:
             reason=limit_exhausted
           elif [ "$CHECKOUT_OUTCOME" != "success" ] || [ "$NODE_OUTCOME" != "success" ] || [ "$CLI_OUTCOME" != "success" ] || [ "$SKILLS_OUTCOME" != "success" ] || [ "$KEY_OUTCOME" != "success" ] || [ "$GIT_OUTCOME" != "success" ]; then
             reason=infra
+          elif [ "$AGENT_OUTCOME" = "cancelled" ]; then
+            # Отменённый запуск не публикует диагностику; попытка уже учтена.
+            exit 0
           elif [ "$AGENT_OUTCOME" != "success" ]; then
             case "$AGENT_RESULT" in
               timeout) reason=timeout ;;
-              agent_failed) reason=agent_failed ;;
-              *) reason=timeout ;;
+              *) reason=agent_failed ;;
             esac
           fi
           if [ "$reason" = "success" ]; then

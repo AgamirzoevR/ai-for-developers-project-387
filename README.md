@@ -197,11 +197,17 @@ docker run --rm -p 8080:8080 -e PORT=8080 calendar-slot-code:local
 
 ### Результаты запуска
 
-_Заполняется после первого ручного запуска воркфлоу из `main`._
+Переменная репозитория `APP_URL` задана как `https://cal-com-qixs.onrender.com/`. Ручные запуски воркфлоу из `main` (`5785b25b845f3168fcc1accf21876f8772dcfdad`) 23.12.2026:
+
+1. [Прогон 51393768638](https://github.com/AgamirzoevR/ai-for-developers-project-387/actions/runs/51393768638) — успешно; артефакт `lighthouse-audit-51393768638-1`. Все категории Lighthouse 13.9.1 (Performance, Accessibility, Best Practices, SEO) — по 100 баллов, находок нет. Агент записал вывод об отсутствии находок в журнал [issue #18](https://github.com/AgamirzoevR/ai-for-developers-project-387/issues/18), отдельный issue не создавал.
+2. [Прогон 51394197197](https://github.com/AgamirzoevR/ai-for-developers-project-387/actions/runs/51394197197) — успешно; артефакт `lighthouse-audit-51394197197-1`. Performance 79/100 из-за Total Blocking Time 810 мс (Accessibility, Best Practices, SEO — по 100). Агент создал отдельный issue [#19](https://github.com/AgamirzoevR/ai-for-developers-project-387/issues/19) с проблемой, доказательством из отчёта, предлагаемым действием и контекстом проверки; задача оставлена входящим обращением без меток готовности.
+3. Повторный [прогон 51394719267](https://github.com/AgamirzoevR/ai-for-developers-project-387/actions/runs/51394719267) — успешно; артефакт `lighthouse-audit-51394719267-1`. Performance 91/100, Total Blocking Time 380 мс — та же находка. Дубликат issue не создан: агент добавил к #19 комментарий с обновлёнными измерениями, журнал #18 не дублировался.
+
+Исходные JSON- и HTML-отчёты хранятся в артефактах Actions (срок хранения 30 дней); каталог `audit-reports/` добавлен в `.gitignore` и в коммиты не попадает. Выводы агента и доказательства остаются в issue #18 и #19.
 
 ### Личные выводы о работе GitHub-агента
 
-_Раздел заполняет владелец проекта; агент не придумывает личные выводы за него._
+_Раздел ожидает заполнения владельцем проекта: личные выводы о работе GitHub-агента (что потребовало уточнений и что изменили в настройках или постановке задачи) агент не придумывает._
 
 ## Проверка версии pull request
 

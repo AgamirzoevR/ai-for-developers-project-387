@@ -221,6 +221,10 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          if [ "$BUDGET_OUTCOME" = "cancelled" ] || [ "$CHECKOUT_OUTCOME" = "cancelled" ] || [ "$NODE_OUTCOME" = "cancelled" ] || [ "$CLI_OUTCOME" = "cancelled" ] || [ "$SKILLS_OUTCOME" = "cancelled" ] || [ "$MISE_OUTCOME" = "cancelled" ] || [ "$DEPS_OUTCOME" = "cancelled" ] || [ "$PLAYWRIGHT_OUTCOME" = "cancelled" ] || [ "$KEY_OUTCOME" = "cancelled" ] || [ "$GIT_OUTCOME" = "cancelled" ] || [ "$AGENT_OUTCOME" = "cancelled" ]; then
+            # Отменённый запуск не публикует диагностику; попытка уже учтена.
+            exit 0
+          fi
           reason=success
           if [ "$BUDGET_OUTCOME" != "success" ]; then
             reason=infra
@@ -228,9 +232,6 @@ jobs:
             reason=limit_exhausted
           elif [ "$CHECKOUT_OUTCOME" != "success" ] || [ "$NODE_OUTCOME" != "success" ] || [ "$CLI_OUTCOME" != "success" ] || [ "$SKILLS_OUTCOME" != "success" ] || [ "$MISE_OUTCOME" != "success" ] || [ "$DEPS_OUTCOME" != "success" ] || [ "$PLAYWRIGHT_OUTCOME" != "success" ] || [ "$KEY_OUTCOME" != "success" ] || [ "$GIT_OUTCOME" != "success" ]; then
             reason=infra
-          elif [ "$AGENT_OUTCOME" = "cancelled" ]; then
-            # Отменённый запуск не публикует диагностику; попытка уже учтена.
-            exit 0
           elif [ "$AGENT_OUTCOME" != "success" ]; then
             case "$AGENT_RESULT" in
               timeout) reason=timeout ;;

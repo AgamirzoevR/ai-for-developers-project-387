@@ -44,8 +44,6 @@ const guestFieldByServerField = new Map<string, GuestField>([
 const createReservationErrorMessage =
   'Не удалось создать запись. Попробуйте ещё раз позже.'
 
-const dayButtonClassName =
-  'h-auto min-h-14 flex-col gap-0.5 px-2 py-2 text-center text-xs leading-tight whitespace-normal sm:text-sm'
 const slotButtonClassName = 'w-full'
 
 const weekdayOrder = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
@@ -484,11 +482,8 @@ function MeetingTypeCalendar({
                     disabled={!hasSlots}
                     aria-pressed={isSelected}
                     onClick={() => onSelectDay(day.date)}
-                    className={
-                      hasSlots
-                        ? dayButtonClassName
-                        : `${dayButtonClassName} text-muted-foreground`
-                    }
+                    size="day"
+                    className={hasSlots ? undefined : 'text-muted-foreground'}
                   >
                     <span>{formatDayButtonLabel(day.date)}</span>
                     {!hasSlots && (

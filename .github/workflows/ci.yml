@@ -38,7 +38,8 @@ jobs:
           sha="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
           {
             printf 'checked_sha=%s\n' "$sha"
-            printf 'check_outcome=%s\n' "${{ steps.check.outcome }}"
+            printf 'check_step_outcome=%s\n' "${{ steps.check.outcome }}"
+            printf 'job_status=%s\n' "${{ job.status }}"
           } > "$RUNNER_TEMP/verification.txt"
           cat "$RUNNER_TEMP/verification.txt"
       - name: Upload browser verification artifact

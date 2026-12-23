@@ -74,7 +74,7 @@ describe('приложение по адресу', () => {
 
     await user.click(screen.getByRole('link', { name: 'Записаться на звонок' }))
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Запись' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Запись' })).toBeInTheDocument()
     expect(
       screen.queryByText(
         'Запись пока недоступна: здесь появится выбор типа встречи, дня и времени.',
@@ -97,7 +97,7 @@ describe('приложение по адресу', () => {
     renderAt('/unknown')
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Страница не найдена' }),
+      await screen.findByRole('heading', { level: 1, name: 'Страница не найдена' }),
     ).toBeInTheDocument()
     expect(document.title).toBe('Страница не найдена — Запись на звонок')
 

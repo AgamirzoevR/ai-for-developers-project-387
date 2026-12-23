@@ -1,10 +1,24 @@
+import { lazy, Suspense } from 'react'
 import { Link, Outlet, Route, Routes, useLocation } from 'react-router'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { BookingPage } from '@/pages/BookingPage'
 import { HomePage } from '@/pages/HomePage'
-import { MeetingTypePage } from '@/pages/MeetingTypePage'
-import { NotFoundPage } from '@/pages/NotFoundPage'
-import { OwnerPage } from '@/pages/OwnerPage'
+
+const BookingPage = lazy(() =>
+  import('@/pages/BookingPage').then((module) => ({ default: module.BookingPage })),
+)
+const MeetingTypePage = lazy(() =>
+  import('@/pages/MeetingTypePage').then((module) => ({
+    default: module.MeetingTypePage,
+  })),
+)
+const NotFoundPage = lazy(() =>
+  import('@/pages/NotFoundPage').then((module) => ({
+    default: module.NotFoundPage,
+  })),
+)
+const OwnerPage = lazy(() =>
+  import('@/pages/OwnerPage').then((module) => ({ default: module.OwnerPage })),
+)
 
 function Layout() {
   const location = useLocation()
@@ -21,7 +35,9 @@ function Layout() {
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-12">
         <div key={location.pathname} className="motion-safe:animate-enter">
-          <Outlet />
+          <Suspense fallback={<p className="text-muted-foreground">Загрузка…</p>}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>

@@ -11,7 +11,15 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout pull request head or push commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Record checked commit
+        run: |
+          sha="$(git rev-parse HEAD)"
+          echo "Checked commit: $sha"
+          printf '%s\n' "$sha" > "$RUNNER_TEMP/checked-sha.txt"
       - uses: jdx/mise-action@v5
       - run: mise run install
       - name: Install Playwright Chromium
@@ -21,12 +29,38 @@ jobs:
           mise run generate
           git diff --exit-code
           test -z "$(git status --porcelain)"
-      - run: mise run check
+      - name: Run project checks
+        id: check
+        run: mise run check
+      - name: Record verification result
+        if: always()
+        run: |
+          sha="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+          {
+            printf 'checked_sha=%s\n' "$sha"
+            printf 'check_step_outcome=%s\n' "${{ steps.check.outcome }}"
+            printf 'job_status=%s\n' "${{ job.status }}"
+          } > "$RUNNER_TEMP/verification.txt"
+          cat "$RUNNER_TEMP/verification.txt"
+      - name: Upload browser verification artifact
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-verification-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
+          path: |
+            test-results/
+            ${{ runner.temp }}/verification.txt
+            ${{ runner.temp }}/checked-sha.txt
+          if-no-files-found: error
+          retention-days: 14
 
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout pull request head or push commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Build Docker image
         run: docker build -t cal-com:ci .
       - name: Smoke test container with PORT

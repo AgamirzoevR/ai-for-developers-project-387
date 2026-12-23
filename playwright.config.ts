@@ -16,7 +16,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: frontendUrl,
-    trace: 'retain-on-failure',
+    trace: 'on',
   },
   projects: [
     {

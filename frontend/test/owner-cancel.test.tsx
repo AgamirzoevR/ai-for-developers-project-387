@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { client } from '@/api/client'
-import type { Reservation } from '@/api/generated'
+import type { DeleteReservationResponses, Reservation } from '@/api/generated'
 import { renderAt } from './renderAt'
 
 afterEach(() => {
@@ -23,11 +23,25 @@ function makeReservation(id: string, title: string, guestName: string): Reservat
   }
 }
 
+type SuccessfulDeleteResult = {
+  data: DeleteReservationResponses[204]
+  error: undefined
+  response: Response
+}
+
+function successfulDeleteResult(): SuccessfulDeleteResult {
+  return {
+    data: undefined,
+    error: undefined,
+    response: new Response(null, { status: 204 }),
+  }
+}
+
 function mockReservations(reservations: Reservation[]) {
   vi.spyOn(client, 'get').mockResolvedValue({ data: reservations } as never)
   const deleteSpy = vi
     .spyOn(client, 'delete')
-    .mockResolvedValue({ data: {}, response: { status: 204 } } as never)
+    .mockResolvedValue(successfulDeleteResult())
   return { deleteSpy }
 }
 
@@ -142,6 +156,7 @@ describe('отмена предстоящей встречи на Страниц
     )
     expect(screen.queryByText('Анна')).not.toBeInTheDocument()
     expect(screen.getByText('Борис')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(getSpy).toHaveBeenCalledTimes(1)
   })
 
@@ -167,11 +182,11 @@ describe('отмена предстоящей встречи на Страниц
       makeReservation('first', 'Первая встреча', 'Анна'),
       makeReservation('second', 'Вторая встреча', 'Борис'),
     ])
-    let resolveDelete: (value: unknown) => void = () => undefined
+    let resolveDelete: (value: SuccessfulDeleteResult) => void = () => undefined
     deleteSpy.mockReturnValue(
-      new Promise((resolve) => {
+      new Promise<SuccessfulDeleteResult>((resolve) => {
         resolveDelete = resolve
-      }) as never,
+      }),
     )
 
     renderAt('/owner')
@@ -194,7 +209,7 @@ describe('отмена предстоящей встречи на Страниц
     await user.click(confirmButton)
     expect(deleteSpy).toHaveBeenCalledTimes(1)
 
-    resolveDelete({ data: {}, response: { status: 204 } })
+    resolveDelete(successfulDeleteResult())
 
     await waitFor(() => expect(screen.queryByText('Анна')).not.toBeInTheDocument())
     expect(screen.getByText('Борис')).toBeInTheDocument()
@@ -336,7 +351,7 @@ describe('отмена предстоящей встречи на Страниц
         error: { code: 'RESERVATION_NOT_FOUND', message: 'Not found' },
         response: { status: 404 },
       } as never)
-      .mockResolvedValueOnce({ data: {}, response: { status: 204 } } as never)
+      .mockResolvedValueOnce(successfulDeleteResult())
 
     renderAt('/owner')
 
@@ -365,7 +380,7 @@ describe('отмена предстоящей встречи на Страниц
           makeReservation('second', 'Вторая встреча', 'Борис'),
         ],
       } as never)
-    vi.spyOn(client, 'delete').mockResolvedValue({} as never)
+    vi.spyOn(client, 'delete').mockResolvedValue(successfulDeleteResult())
 
     renderAt('/owner')
 

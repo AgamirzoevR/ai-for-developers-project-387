@@ -5,6 +5,8 @@ import {
   invalidRequestError,
   meetingTypeNotFoundError,
   reservationConflictError,
+  reservationNotFoundError,
+  reservationNotUpcomingError,
   slotNotAvailableError,
   type FieldError,
 } from './errors.js'
@@ -222,5 +224,23 @@ export function registerReservationRoutes(app: FastifyInstance): void {
     app.store.reservations.push(reservation)
 
     return reply.code(201).send(toReservationResponse(reservation))
+  })
+
+  app.delete('/api/reservations/:id', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const index = app.store.reservations.findIndex((reservation) => reservation.id === id)
+    const reservation = index === -1 ? undefined : app.store.reservations[index]
+    if (reservation === undefined) {
+      return reply.code(404).send(reservationNotFoundError())
+    }
+
+    if (reservation.start.getTime() <= app.now().getTime()) {
+      return reply.code(409).send(reservationNotUpcomingError())
+    }
+
+    // The time check and removal run synchronously without an await between
+    // them, so concurrent requests cannot interleave in this single process.
+    app.store.reservations.splice(index, 1)
+    return reply.code(204).send()
   })
 }

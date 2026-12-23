@@ -167,3 +167,17 @@ op createReservation(
   @statusCode statusCode: 409;
   @body body: ErrorResponse;
 };
+
+@route("/api/reservations/{id}")
+@delete
+op deleteReservation(
+  @path id: string,
+): {
+  @statusCode statusCode: 204;
+} | {
+  @statusCode statusCode: 404;
+  @body body: ErrorResponse;
+} | {
+  @statusCode statusCode: 409;
+  @body body: ErrorResponse;
+};
